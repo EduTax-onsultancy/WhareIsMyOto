@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ড্রাইভার ও অ্যাডমিন প্যানেল — Sagar Sk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; background-color: #f8fafc; }
+  </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen bg-white shadow-xl flex flex-col">
+
+  <!-- PIN Login Screen -->
+  <div id="loginScreen" class="flex-1 flex flex-col items-center justify-center p-6 bg-slate-900 text-white">
+    <div class="text-5xl mb-3">🔐</div>
+    <h1 class="text-xl font-bold mb-1">অ্যাডমিন / ড্রাইভার লগইন</h1>
+    <p class="text-xs text-slate-400 mb-6 text-center">একবার পিন দিলে এই ফোনে আর বারবার দিতে হবে না</p>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="পিন দিন (যেমন: 1234)"
+      class="w-full max-w-xs text-center text-2xl tracking-widest py-3 px-4 rounded-xl text-slate-900 font-bold mb-4 outline-none">
+    <button onclick="verifyPin()" id="loginBtn"
+      class="w-full max-w-xs bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-lg shadow-lg active:scale-95">
+      প্রবেশ করুন
+    </button>
+    <p id="loginError" class="text-red-400 text-sm mt-3 hidden"></p>
+  </div>
+
+  <!-- Main Admin App -->
+  <div id="mainApp" class="hidden flex-1 flex flex-col">
+    <header class="bg-slate-900 text-white p-4 sticky top-0 z-20">
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-base font-bold">🛺 অটো কন্ট্রোল প্যানেল</h1>
+          <p id="adminClock" class="text-xs text-emerald-400 font-semibold">--:--:--</p>
+        </div>
+        <button onclick="logout()" class="text-xs bg-slate-700 px-2.5 py-1.5 rounded-lg text-slate-200">লগআউট</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mt-3 bg-slate-800 p-1 rounded-xl">
+        <button id="tabDispatch" onclick="switchTab('dispatch')" class="py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">
+          👆 অটো ছাড়ুন
+        </button>
+        <button id="tabManage" onclick="switchTab('manage')" class="py-2 rounded-lg text-xs font-bold text-slate-300">
+          ⚙️ ড্রাইভার অ্যাড করুন
+        </button>
+      </div>
+    </header>
+
+    <!-- Tab 1: Easy Driver Dispatch + Next Auto Timer -->
+    <section id="dispatchSection" class="p-4 space-y-5 flex-1">
+      <div>
+        <p class="text-xs font-bold text-slate-500 mb-2">১. কোন স্ট্যান্ড থেকে অটো ছাড়ছে?</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="standUla" onclick="selectStand('ula')" class="py-3 rounded-xl border-2 font-bold text-sm transition-all">
+            উলা ক্লাব ➔ বারাসাত
+          </button>
+          <button id="standBarasat" onclick="selectStand('barasat')" class="py-3 rounded-xl border-2 font-bold text-sm transition-all">
+            বারাসাত ➔ উলা ক্লাব
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl">
+        <div class="flex justify-between items-center mb-2">
+          <p class="text-xs font-bold text-amber-900">⏳ পরের অটো কত মিনিট পর ছাড়বে?</p>
+          <span id="nextStatusMsg" class="text-[11px] font-bold text-emerald-700"></span>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5">
+          <button onclick="setNextAuto(2)" class="py-2.5 bg-white border-2 border-amber-400 rounded-xl font-bold text-amber-900 text-sm active:bg-amber-500 active:text-white">২ মি.</button>
+          <button onclick="setNextAuto(5)" class="py-2.5 bg-white border-2 border-amber-400 rounded-xl font-bold text-amber-900 text-sm active:bg-amber-500 active:text-white">৫ মি.</button>
+          <button onclick="setNextAuto(8)" class="py-2.5 bg-white border-2 border-amber-400 rounded-xl font-bold text-amber-900 text-sm active:bg-amber-500 active:text-white">৮ মি.</button>
+          <button onclick="setNextAuto(10)" class="py-2.5 bg-white border-2 border-amber-400 rounded-xl font-bold text-amber-900 text-sm active:bg-amber-500 active:text-white">১০ মি.</button>
+          <button onclick="setNextAuto(12)" class="py-2.5 bg-white border-2 border-amber-400 rounded-xl font-bold text-amber-900 text-sm active:bg-amber-500 active:text-white">১২ মি.</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-slate-500 mb-2">২. নিজের ছবিতে ট্যাপ করে অটো ছাড়ুন:</p>
+        <div id="driverGrid" class="grid grid-cols-2 gap-3">
+          <p class="col-span-2 text-center text-sm text-slate-400 py-8">ড্রাইভার তালিকা লোড হচ্ছে...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Manage Drivers -->
+    <section id="manageSection" class="hidden p-4 space-y-5 flex-1">
+      <div class="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3">
+        <h2 class="font-bold text-slate-800 text-sm">নতুন ড্রাইভার যোগ করুন</h2>
+        <input id="dName" type="text" placeholder="ড্রাইভারের নাম (যেমন: রফিকুল ভাই)" class="w-full p-2.5 border rounded-xl text-sm">
+        <input id="dAuto" type="text" placeholder="গাড়ির নাম বা নম্বর (যেমন: মা তারা - WB25)" class="w-full p-2.5 border rounded-xl text-sm">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">ড্রাইভারের ফটো (ফোন থেকে সিলেক্ট করুন):</label>
+          <input id="dPhoto" type="file" accept="image/*" onchange="compressPhoto(event)" class="w-full text-xs">
+          <img id="photoPreview" class="hidden w-16 h-16 rounded-full object-cover mt-2 border-2 border-emerald-500">
+        </div>
+        <button onclick="addDriver()" id="addDriverBtn" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm active:scale-95">
+          + ড্রাইভার সেভ করুন
+        </button>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-bold text-slate-500 mb-2">সকল ড্রাইভারের তালিকা:</h3>
+        <div id="manageList" class="space-y-2"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-xs text-center shadow-2xl">
+      <img id="modalPhoto" class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-emerald-500 mb-3">
+      <h3 id="modalName" class="text-lg font-bold text-slate-900"></h3>
+      <p id="modalRoute" class="text-xs text-emerald-700 font-bold mb-5"></p>
+      <button onclick="confirmDispatch()" id="confirmBtn" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-base mb-2 shadow-lg">
+        ✅ হ্যাঁ, এখনই অটো ছাড়লাম
+      </button>
+      <button onclick="closeModal()" class="w-full bg-slate-100 text-slate-600 font-bold py-2.5 rounded-xl text-sm">
+        বাতিল করুন
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "YOUR_GOOGLE_SCRIPT_URL_HERE";
+    let savedPin = localStorage.getItem("auto_admin_pin") || "";
+    let selectedStand = "ula";
+    let driversList = [];
+    let selectedDriver = null;
+    let compressedBase64 = "";
+
+    if (savedPin) {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      selectStand("ula");
+      loadDrivers();
+    }
+
+    setInterval(() => {
+      const el = document.getElementById("adminClock");
+      if (el) {
+        el.innerText = "লাইভ সময়: " + new Date().toLocaleTimeString("bn-IN", {
+          hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+        });
+      }
+    }, 1000);
+
+    async function apiPost(payload) {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, pin: savedPin })
+      });
+      return res.json();
+    }
+
+    async function verifyPin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      const btn = document.getElementById("loginBtn");
+      const err = document.getElementById("loginError");
+      if (!pin) return;
+      btn.innerText = "যাচাই হচ্ছে...";
+      err.classList.add("hidden");
+      savedPin = pin;
+      try {
+        const res = await apiPost({ action: "verify_pin" });
+        if (res.status === "ok") {
+          localStorage.setItem("auto_admin_pin", pin);
+          document.getElementById("loginScreen").classList.add("hidden");
+          document.getElementById("mainApp").classList.remove("hidden");
+          selectStand("ula");
+          loadDrivers();
+        } else {
+          savedPin = "";
+          err.innerText = "❌ ভুল পিন দিয়েছেন!";
+          err.classList.remove("hidden");
+        }
+      } catch (e) {
+        err.innerText = "ইন্টারনেট বা লিংকে সমস্যা হয়েছে।";
+        err.classList.remove("hidden");
+      }
+      btn.innerText = "প্রবেশ করুন";
+    }
+
+    function logout() {
+      localStorage.removeItem("auto_admin_pin");
+      location.reload();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("dispatchSection").classList.toggle("hidden", tab !== "dispatch");
+      document.getElementById("manageSection").classList.toggle("hidden", tab !== "manage");
+      document.getElementById("tabDispatch").className = tab === "dispatch"
+        ? "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white"
+        : "py-2 rounded-lg text-xs font-bold text-slate-300";
+      document.getElementById("tabManage").className = tab === "manage"
+        ? "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white"
+        : "py-2 rounded-lg text-xs font-bold text-slate-300";
+    }
+
+    function selectStand(dir) {
+      selectedStand = dir;
+      const u = document.getElementById("standUla");
+      const b = document.getElementById("standBarasat");
+      u.className = dir === "ula"
+        ? "py-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-sm"
+        : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 font-bold text-sm";
+      b.className = dir === "barasat"
+        ? "py-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-sm"
+        : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 font-bold text-sm";
+    }
+
+    async function setNextAuto(minutes) {
+      const msg = document.getElementById("nextStatusMsg");
+      msg.innerText = "সেট হচ্ছে...";
+      const res = await apiPost({ action: "set_next", dir: selectedStand, minutes });
+      if (res.status === "ok") {
+        msg.innerText = `✅ ${minutes} মিনিট সেট হয়েছে!`;
+        setTimeout(() => msg.innerText = "", 3000);
+      }
+    }
+
+    async function loadDrivers() {
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      driversList = data.drivers || [];
+      renderDrivers();
+    }
+
+    function renderDrivers() {
+      const grid = document.getElementById("driverGrid");
+      const list = document.getElementById("manageList");
+
+      if (driversList.length === 0) {
+        grid.innerHTML = `<p class="col-span-2 text-center text-sm text-slate-400 py-6">কোনো ড্রাইভার নেই। ওপরে 'ড্রাইভার অ্যাড করুন' ট্যাবে গিয়ে যোগ করুন।</p>`;
+        list.innerHTML = "";
+        return;
+      }
+
+      grid.innerHTML = driversList.map(d => `
+        <button onclick='openModal(${JSON.stringify(d).replace(/'/g, "&#39;")})'
+          class="bg-white border-2 border-slate-200 hover:border-emerald-500 rounded-2xl p-3 flex flex-col items-center text-center shadow-sm active:scale-95 transition-all">
+          <img src="${d.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}"
+            class="w-20 h-20 rounded-full object-cover border-2 border-emerald-500 mb-2">
+          <span class="font-bold text-slate-800 text-sm leading-tight">${d.name}</span>
+          <span class="text-[11px] text-slate-500 mt-0.5">${d.autoNo}</span>
+        </button>
+      `).join("");
+
+      list.innerHTML = driversList.map(d => `
+        <div class="flex items-center justify-between bg-white border p-2.5 rounded-xl">
+          <div class="flex items-center gap-2.5">
+            <img src="${d.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="w-10 h-10 rounded-full object-cover">
+            <div>
+              <p class="text-sm font-bold text-slate-800">${d.name}</p>
+              <p class="text-xs text-slate-500">${d.autoNo}</p>
+            </div>
+          </div>
+          <button onclick="deleteDriver('${d.id}')" class="text-xs bg-red-50 text-red-600 px-2.5 py-1.5 rounded-lg font-bold">মুছুন</button>
+        </div>
+      `).join("");
+    }
+
+    function openModal(driver) {
+      selectedDriver = driver;
+      document.getElementById("modalPhoto").src = driver.photo || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+      document.getElementById("modalName").innerText = driver.name;
+      document.getElementById("modalRoute").innerText = selectedStand === "ula"
+        ? "রুট: উলা ক্লাব ➔ বারাসাত"
+        : "রুট: বারাসাত ➔ উলা ক্লাব";
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    async function confirmDispatch() {
+      const btn = document.getElementById("confirmBtn");
+      btn.innerText = "আপডেট হচ্ছে...";
+      btn.disabled = true;
+      const res = await apiPost({
+        action: "dispatch",
+        driverId: selectedDriver.id,
+        driverName: selectedDriver.name,
+        autoNo: selectedDriver.autoNo,
+        photo: selectedDriver.photo,
+        dir: selectedStand
+      });
+      btn.innerText = "✅ হ্যাঁ, এখনই অটো ছাড়লাম";
+      btn.disabled = false;
+      closeModal();
+      if (res.status === "ok") {
+        alert("✅ অটো লাইভ হয়ে গেছে! পরের অটো ১০ মিনিট সেট করা হয়েছে।");
+      }
+    }
+
+    function compressPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const size = 120;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, size, size);
+          compressedBase64 = canvas.toDataURL("image/jpeg", 0.65);
+          const preview = document.getElementById("photoPreview");
+          preview.src = compressedBase64;
+          preview.classList.remove("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function addDriver() {
+      const name = document.getElementById("dName").value.trim();
+      const autoNo = document.getElementById("dAuto").value.trim();
+      if (!name || !autoNo) return alert("নাম ও গাড়ির নম্বর লিখুন!");
+      const btn = document.getElementById("addDriverBtn");
+      btn.innerText = "সেভ হচ্ছে...";
+      const res = await apiPost({ action: "add_driver", name, autoNo, photo: compressedBase64 });
+      btn.innerText = "+ ড্রাইভার সেভ করুন";
+      if (res.status === "ok") {
+        document.getElementById("dName").value = "";
+        document.getElementById("dAuto").value = "";
+        document.getElementById("dPhoto").value = "";
+        document.getElementById("photoPreview").classList.add("hidden");
+        compressedBase64 = "";
+        loadDrivers();
+        alert("✅ নতুন ড্রাইভার যোগ হয়েছে!");
+      }
+    }
+
+    async function deleteDriver(id) {
+      if (!confirm("এই ড্রাইভারকে কি তালিকা থেকে মুছে ফেলবেন?")) return;
+      await apiPost({ action: "delete_driver", driverId: id });
+      loadDrivers();
+    }
+  </script>
+</body>
+</html>

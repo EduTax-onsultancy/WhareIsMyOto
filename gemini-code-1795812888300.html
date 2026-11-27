@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>লাইভ অটো ট্র্যাকার — উলা ক্লাব ⇄ বারাসাত</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; background-color: #f1f5f9; }
+    .pulse-ring { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    /* ডান দিক থেকে বাম দিকে স্লাইডিং টেক্সট */
+    .marquee-wrap { overflow: hidden; white-space: nowrap; }
+    .marquee-text {
+      display: inline-block;
+      padding-left: 100%;
+      animation: slideRTL 18s linear infinite;
+    }
+    @keyframes slideRTL {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+  </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen bg-white shadow-xl flex flex-col">
+
+  <!-- Locked Top Header (Creator Name + Stand Name Only) -->
+  <div class="sticky top-0 z-30 shadow-md">
+    <!-- Creator Bar -->
+    <div class="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between border-b border-slate-700">
+      <div class="flex items-center gap-2.5">
+        <img src="sagar.jpg" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"
+          alt="Sagar Sk" class="w-8 h-8 rounded-full object-cover border-2 border-emerald-400 bg-white">
+        <div>
+          <p class="text-xs font-bold leading-tight text-white">নির্মাতা: Sagar Sk</p>
+          <p class="text-[10px] text-emerald-300 leading-tight">মানুষের সুবিধায় সম্পূর্ণ ফ্রি সেবা</p>
+        </div>
+      </div>
+      <span class="text-[10px] bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">
+        ১০০% ফ্রি
+      </span>
+    </div>
+
+    <!-- Stand Name + Live Clock -->
+    <div class="bg-emerald-700 text-white px-4 py-2.5 flex justify-between items-center">
+      <div>
+        <h1 class="text-base font-bold leading-tight">🛺 উলা ক্লাব ⇄ স্ট্যান্ড (বারাসাত)</h1>
+        <p class="text-[11px] text-emerald-100">লাইভ অটো রুট ও সময়সূচী</p>
+      </div>
+      <div class="text-right bg-emerald-800/80 px-2.5 py-1 rounded-lg border border-emerald-500/40">
+        <div id="liveClock" class="text-xs font-bold tracking-wide">--:--:--</div>
+        <div class="text-[9px] text-emerald-200 flex items-center justify-end gap-1">
+          <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-ping"></span> লাইভ সময়
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Direction Switch (Scrolls Normally) -->
+  <div class="bg-emerald-700 px-4 pb-3 pt-1">
+    <div class="grid grid-cols-2 gap-2 bg-emerald-800/60 p-1 rounded-xl">
+      <button id="btnUla" onclick="setDir('ula')" class="py-2 px-2 rounded-lg text-xs font-bold transition-all">
+        উলা ক্লাব ➔ বারাসাত
+      </button>
+      <button id="btnBarasat" onclick="setDir('barasat')" class="py-2 px-2 rounded-lg text-xs font-bold transition-all">
+        বারাসাত ➔ উলা ক্লাব
+      </button>
+    </div>
+  </div>
+
+  <!-- Right-to-Left Sliding Info Bar -->
+  <div class="bg-emerald-950 text-amber-300 py-1.5 text-xs font-semibold border-b border-emerald-800 marquee-wrap">
+    <div id="slidingText" class="marquee-text">
+      🛺 প্রতি ১০ মিনিট পরপর অটো চলাচল করে • লাইভ ডেটা লোড হচ্ছে...
+    </div>
+  </div>
+
+  <!-- Next Auto Countdown Banner -->
+  <div class="bg-amber-50 border-b border-amber-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-lg border border-amber-300">⏳</div>
+      <div>
+        <p class="text-xs text-amber-800 font-semibold" id="nextStandLabel">উলা ক্লাব থেকে পরের অটো:</p>
+        <p class="text-sm font-bold text-amber-950" id="nextAutoTimer">লোড হচ্ছে...</p>
+      </div>
+    </div>
+    <button onclick="fetchData()" class="text-xs bg-white border border-amber-300 text-amber-800 px-2.5 py-1.5 rounded-lg font-semibold active:scale-95">
+      🔄 রিফ্রেশ
+    </button>
+  </div>
+
+  <!-- Where is my Train Style Vertical Route -->
+  <main class="flex-1 p-4 pb-6">
+    <div id="routeContainer" class="relative">
+      <div class="text-center py-10 text-slate-400 text-sm">লাইভ ডেটা লোড হচ্ছে...</div>
+    </div>
+
+    <!-- Single Non-Intrusive Ad Slot (Bottom Only) -->
+    <div class="mt-8 bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 text-center">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">বিজ্ঞাপন (Ad)</span>
+      <!-- এখানে আপনার Google AdSense বা লোকাল দোকানের ব্যানার কোড বসাবেন -->
+      <p class="text-xs text-slate-500 font-medium">আপনার ব্যবসার বিজ্ঞাপন এখানে দিতে যোগাযোগ করুন</p>
+    </div>
+  </main>
+
+  <script>
+    const SCRIPT_URL = "YOUR_GOOGLE_SCRIPT_URL_HERE";
+
+    const STOPS_ULA_TO_BARASAT = [
+      { name: "উলা ক্লাব", min: 0 },
+      { name: "কাঁঠালিয়া", min: 2 },
+      { name: "তেতুলিয়া মাদ্রাসা", min: 4 },
+      { name: "তেতুলিয়া মোড়", min: 6 },
+      { name: "কামার পাড়া মোড়", min: 8 },
+      { name: "সিঁথি বড়া", min: 10 },
+      { name: "জঘাধি ঘাটা", min: 12 },
+      { name: "জঘাধি ঘাটা মাথা", min: 14 },
+      { name: "জঘাধি ঘাটা মোড়", min: 16 },
+      { name: "গেঞ্জি মিল", min: 18 },
+      { name: "কলেজ", min: 20 },
+      { name: "রেল গেট", min: 22 },
+      { name: "অনুভব", min: 24 },
+      { name: "একো", min: 26 },
+      { name: "হসপিটাল", min: 28 },
+      { name: "স্ট্যান্ড (বারাসাত)", min: 30 }
+    ];
+
+    const TOTAL_MIN = 30;
+    let currentDir = new URLSearchParams(window.location.search).get("dir") === "barasat" ? "barasat" : "ula";
+    let liveTrips = [];
+    let settings = { next_ula: 0, next_barasat: 0 };
+
+    function setDir(dir) {
+      currentDir = dir;
+      updateDirButtons();
+      renderRoute();
+      updateNextTimer();
+    }
+
+    function updateDirButtons() {
+      const btnUla = document.getElementById("btnUla");
+      const btnBar = document.getElementById("btnBarasat");
+      if (currentDir === "ula") {
+        btnUla.className = "py-2 px-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow";
+        btnBar.className = "py-2 px-2 rounded-lg text-xs font-bold text-emerald-100 hover:bg-emerald-700/50";
+        document.getElementById("nextStandLabel").innerText = "উলা ক্লাব থেকে পরের অটো:";
+      } else {
+        btnBar.className = "py-2 px-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow";
+        btnUla.className = "py-2 px-2 rounded-lg text-xs font-bold text-emerald-100 hover:bg-emerald-700/50";
+        document.getElementById("nextStandLabel").innerText = "বারাসাত স্ট্যান্ড থেকে পরের অটো:";
+      }
+    }
+
+    async function fetchData() {
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const data = await res.json();
+        if (data.status === "ok") {
+          liveTrips = data.trips || [];
+          settings = data.settings || { next_ula: 0, next_barasat: 0 };
+          renderRoute();
+          updateNextTimer();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function formatTime(ms) {
+      return new Date(ms).toLocaleTimeString("bn-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+
+    function updateClockAndUI() {
+      const now = new Date();
+      document.getElementById("liveClock").innerText = now.toLocaleTimeString("bn-IN", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+      });
+      updateNextTimer();
+    }
+
+    function updateNextTimer() {
+      const target = currentDir === "ula" ? settings.next_ula : settings.next_barasat;
+      const el = document.getElementById("nextAutoTimer");
+      if (!target || target <= 0) {
+        el.innerText = "স্ট্যান্ডে অটো প্রস্তুত আছে";
+        return;
+      }
+      const diffSec = Math.floor((target - Date.now()) / 1000);
+      if (diffSec <= 0) {
+        el.innerText = "যেকোনো মুহূর্তে ছাড়বে (সময় হয়েছে)";
+      } else {
+        const m = Math.floor(diffSec / 60);
+        const s = diffSec % 60;
+        el.innerText = `${m} মিনিট ${s < 10 ? "0" : ""}${s} সেকেন্ড পর (${formatTime(target)})`;
+      }
+    }
+
+    function renderRoute() {
+      const stops = currentDir === "ula"
+        ? STOPS_ULA_TO_BARASAT
+        : [...STOPS_ULA_TO_BARASAT].reverse().map((s, idx) => ({ name: s.name, min: idx * 2 }));
+
+      const now = Date.now();
+      const activeForDir = liveTrips
+        .filter(t => t.dir === currentDir)
+        .map(t => ({ ...t, elapsedMin: (now - t.startTime) / 60000 }))
+        .filter(t => t.elapsedMin >= 0 && t.elapsedMin <= TOTAL_MIN + 2);
+
+      // Update Right-to-Left Sliding Text
+      const dirName = currentDir === "ula" ? "উলা ক্লাব ➔ বারাসাত" : "বারাসাত ➔ উলা ক্লাব";
+      document.getElementById("slidingText").innerText =
+        `🛺 প্রতি ১০ মিনিট পরপর অটো চলাচল করে • ${dirName} রুটে এখন রাস্তায় ${activeForDir.length}টি অটো চলছে • মোট যাত্রার সময় আনুমানিক ৩০ মিনিট`;
+
+      let html = `<div class="relative pl-8 border-l-4 border-emerald-200 ml-4 space-y-6">`;
+
+      stops.forEach((stop, index) => {
+        const autosHere = activeForDir.filter(t => {
+          if (index === stops.length - 1) return t.elapsedMin >= stop.min;
+          return t.elapsedMin >= stop.min && t.elapsedMin < (stop.min + 2);
+        });
+
+        const hasAuto = autosHere.length > 0;
+        const dotColor = index === 0 || index === stops.length - 1
+          ? "bg-emerald-700 w-5 h-5 -left-[12px]"
+          : (hasAuto ? "bg-emerald-500 w-4 h-4 -left-[10px] pulse-ring" : "bg-white border-2 border-emerald-500 w-3.5 h-3.5 -left-[9px]");
+
+        html += `
+          <div class="relative">
+            <span class="absolute top-1 rounded-full ${dotColor}"></span>
+            <div class="flex justify-between items-center">
+              <h3 class="text-sm ${index === 0 || index === stops.length - 1 ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}">
+                ${stop.name}
+              </h3>
+              <span class="text-[11px] text-slate-400">${stop.min} মি.</span>
+            </div>
+        `;
+
+        autosHere.forEach(auto => {
+          const remMin = Math.max(0, Math.round(TOTAL_MIN - auto.elapsedMin));
+          const photoUrl = auto.photo || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+          html += `
+            <div class="mt-2 bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 flex items-center gap-3 shadow-sm">
+              <img src="${photoUrl}" class="w-11 h-11 rounded-full object-cover border-2 border-emerald-600 bg-white">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-bold text-emerald-950 truncate">${auto.driverName}</p>
+                  <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">চলছে 🛺</span>
+                </div>
+                <p class="text-xs text-emerald-800 font-medium">${auto.autoNo}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  ছেড়েছে: ${formatTime(auto.startTime)} • শেষ স্ট্যান্ডে ~${remMin} মি.
+                </p>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      html += `</div>`;
+      document.getElementById("routeContainer").innerHTML = html;
+    }
+
+    updateDirButtons();
+    fetchData();
+    setInterval(updateClockAndUI, 1000);
+    setInterval(renderRoute, 15000);
+    setInterval(fetchData, 30000);
+  </script>
+</body>
+</html>
