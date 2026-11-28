@@ -14,6 +14,12 @@
       70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
+    .pulse-red { animation: pulseRed 1.5s infinite; }
+    @keyframes pulseRed {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.75); }
+      70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
     .marquee-wrap { overflow: hidden; white-space: nowrap; }
     .marquee-text {
       display: inline-block;
@@ -28,9 +34,8 @@
 </head>
 <body class="max-w-md mx-auto min-h-screen bg-white shadow-xl flex flex-col">
 
-  <!-- Locked Top Header (Creator Name + Stand Name Only) -->
+  <!-- Locked Top Header -->
   <div class="sticky top-0 z-30 shadow-md">
-    <!-- Creator Bar -->
     <div class="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between border-b border-slate-700">
       <div class="flex items-center gap-2.5">
         <img src="sagar.jpg" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3135/3135715.png'"
@@ -45,13 +50,12 @@
       </span>
     </div>
 
-    <!-- Stand Name + Live Clock -->
     <div class="bg-emerald-700 text-white px-4 py-2.5 flex justify-between items-center">
       <div>
-        <h1 class="text-[16px] font-bold leading-tight">🛺 উলা ক্লাব ⇄ স্ট্যান্ড (বারাসাত)</h1>
+        <h1 class="text-[17px] font-bold leading-tight">🛺 উলা ক্লাব ⇄ স্ট্যান্ড (বারাসাত)</h1>
         <p class="text-[11px] text-emerald-100">লাইভ অটো রুট ও সময়সূচী</p>
       </div>
-      <div class="text-right bg-emerald-800/80 px-2.5 py-1 rounded-lg border border-emerald-500/40">
+      <div class="text-right bg-emerald-800/80 px-2.5 py-1 rounded-lg border border-emerald-500/40 shrink-0">
         <div id="liveClock" class="text-xs font-bold tracking-wide">--:--:--</div>
         <div class="text-[9px] text-emerald-200 flex items-center justify-end gap-1">
           <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-ping"></span> লাইভ সময়
@@ -93,13 +97,13 @@
     </button>
   </div>
 
-  <!-- Where is my Train Style Vertical Route -->
+  <!-- Vertical Route -->
   <main class="flex-1 p-4 pb-6">
     <div id="routeContainer" class="relative">
       <div class="text-center py-10 text-slate-400 text-sm">লাইভ ডেটা লোড হচ্ছে...</div>
     </div>
 
-    <!-- Single Non-Intrusive Ad Slot (Bottom Only) -->
+    <!-- Single Non-Intrusive Ad Slot -->
     <div class="mt-8 bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 text-center">
       <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">বিজ্ঞাপন (Ad)</span>
       <p class="text-xs text-slate-500 font-medium">আপনার ব্যবসার বিজ্ঞাপন এখানে দিতে যোগাযোগ করুন</p>
@@ -182,8 +186,8 @@
     }
 
     function updateNextTimer() {
-      const target = currentDir === "ula" ? settings.next_ula : settings.next_barasat;
       const el = document.getElementById("nextAutoTimer");
+      const target = currentDir === "ula" ? settings.next_ula : settings.next_barasat;
       if (!target || target <= 0) {
         el.innerText = "স্ট্যান্ডে অটো প্রস্তুত আছে";
         return;
@@ -206,12 +210,18 @@
       const now = Date.now();
       const activeForDir = liveTrips
         .filter(t => t.dir === currentDir)
-        .map(t => ({ ...t, elapsedMin: (now - t.startTime) / 60000 }))
+        .map(t => {
+          const isJammed = !!(t.jamActive && t.jamStart > 0);
+          const effectiveNow = isJammed ? t.jamStart : now;
+          return { ...t, isJammed, elapsedMin: (effectiveNow - t.startTime) / 60000 };
+        })
         .filter(t => t.elapsedMin >= 0 && t.elapsedMin <= TOTAL_MIN + 2);
 
+      const jammedCount = activeForDir.filter(t => t.isJammed).length;
       const dirName = currentDir === "ula" ? "উলা ক্লাব ➔ বারাসাত" : "বারাসাত ➔ উলা ক্লাব";
-      document.getElementById("slidingText").innerText =
-        `🛺 প্রতি ১০ মিনিট পরপর অটো চলাচল করে • ${dirName} রুটে এখন রাস্তায় ${activeForDir.length}টি অটো চলছে • মোট যাত্রার সময় আনুমানিক ৩০ মিনিট`;
+      document.getElementById("slidingText").innerText = jammedCount > 0
+        ? `🚨 ${dirName} রুটে ${jammedCount}টি অটো জ্যামে আটকে আছে • মোট ${activeForDir.length}টি অটো রাস্তায় রয়েছে • প্রতি ১০ মিনিট পরপর অটো চলে`
+        : `🛺 প্রতি ১০ মিনিট পরপর অটো চলাচল করে • ${dirName} রুটে এখন রাস্তায় ${activeForDir.length}টি অটো চলছে • মোট যাত্রার সময় আনুমানিক ৩০ মিনিট`;
 
       let html = `<div class="relative border-l-[3px] border-emerald-200 ml-3.5 space-y-5 py-1">`;
 
@@ -222,38 +232,50 @@
         });
 
         const hasAuto = autosHere.length > 0;
+        const hasJammedAuto = autosHere.some(t => t.isJammed);
         const isEnd = index === 0 || index === stops.length - 1;
 
-        const dotClass = isEnd
-          ? "bg-emerald-700 w-4 h-4 -left-[9.5px] top-1"
-          : (hasAuto ? "bg-emerald-500 w-3.5 h-3.5 -left-[8.5px] top-1.5 pulse-ring" : "bg-white border-2 border-emerald-500 w-3 h-3 -left-[7.5px] top-1.5");
+        let dotClass = "bg-white border-2 border-emerald-500 w-3 h-3 -left-[7.5px] top-1.5";
+        if (isEnd) {
+          dotClass = "bg-emerald-700 w-4 h-4 -left-[9.5px] top-1";
+        } else if (hasJammedAuto) {
+          dotClass = "bg-red-600 w-3.5 h-3.5 -left-[8.5px] top-1.5 pulse-red";
+        } else if (hasAuto) {
+          dotClass = "bg-emerald-500 w-3.5 h-3.5 -left-[8.5px] top-1.5 pulse-ring";
+        }
 
         html += `
           <div class="relative pl-6">
             <span class="absolute rounded-full ${dotClass}"></span>
             <div class="flex justify-between items-center">
-              <h3 class="${isEnd ? 'text-[16px] font-bold text-slate-900' : 'text-[15px] font-semibold text-slate-700'} leading-snug">
+              <h3 class="text-[15px] leading-snug ${isEnd ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}">
                 ${stop.name}
               </h3>
-              <span class="text-xs text-slate-400 font-medium">${stop.min} মি.</span>
+              <span class="text-[11px] text-slate-400 font-medium">${stop.min} মি.</span>
             </div>
         `;
 
-        // Narrower Compact Driver Card (max-w-[260px])
+        // Narrower Compact Driver Box (Red if jammed, Green if running)
         autosHere.forEach(auto => {
           const remMin = Math.max(0, Math.round(TOTAL_MIN - auto.elapsedMin));
           const photoUrl = auto.photo || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+          const cardTheme = auto.isJammed
+            ? "bg-red-50 border-red-400"
+            : "bg-emerald-50 border-emerald-300";
+          const badgeHtml = auto.isJammed
+            ? `<span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded-full font-bold shrink-0 animate-pulse">🚨 জ্যামে</span>`
+            : `<span class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.5 rounded-full font-bold shrink-0">চলছে 🛺</span>`;
+
           html += `
-            <div class="mt-1.5 max-w-[260px] bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-2 flex items-center gap-2 shadow-sm">
-              <img src="${photoUrl}" class="w-9 h-9 rounded-full object-cover border border-emerald-600 bg-white shrink-0">
+            <div class="mt-1.5 max-w-[245px] ${cardTheme} border rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-sm">
+              <img src="${photoUrl}" class="w-9 h-9 rounded-full object-cover border ${auto.isJammed ? 'border-red-500' : 'border-emerald-600'} bg-white shrink-0">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-1">
-                  <p class="text-xs font-bold text-emerald-950 truncate">${auto.driverName}</p>
-                  <span class="text-[9px] bg-emerald-600 text-white px-1.5 py-0.5 rounded-full font-bold shrink-0">চলছে 🛺</span>
+                  <p class="text-xs font-bold text-slate-900 truncate">${auto.driverName}</p>
+                  ${badgeHtml}
                 </div>
-                <p class="text-[10px] text-emerald-800 font-medium truncate">${auto.autoNo}</p>
-                <p class="text-[10px] text-slate-600 mt-0.5 truncate">
-                  ${formatTime(auto.startTime)} • বাকি ~${remMin} মি.
+                <p class="text-[10px] ${auto.isJammed ? 'text-red-700 font-semibold' : 'text-slate-600'} truncate">
+                  ${auto.isJammed ? 'জ্যামে আটকে আছে • স্টপ' : `${auto.autoNo} • ~${remMin} মি. বাকি`}
                 </p>
               </div>
             </div>
@@ -271,7 +293,7 @@
     fetchData();
     setInterval(updateClockAndUI, 1000);
     setInterval(renderRoute, 15000);
-    setInterval(fetchData, 30000);
+    setInterval(fetchData, 20000);
   </script>
 </body>
-  </html>
+</html>
