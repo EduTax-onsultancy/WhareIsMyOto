@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ড্রাইভার ও অ্যাডমিন প্যানেল — Sagar Sk</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Hind Siliguri', sans-serif; background-color: #f8fafc; }
+    body { font-family: 'Noto Sans Bengali', sans-serif; background-color: #f8fafc; }
   </style>
 </head>
 <body class="max-w-md mx-auto min-h-screen bg-white shadow-xl flex flex-col">
@@ -39,7 +39,7 @@
 
       <div class="grid grid-cols-2 gap-2 mt-3 bg-slate-800 p-1 rounded-xl">
         <button id="tabDispatch" onclick="switchTab('dispatch')" class="py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">
-          👆 অটো ছাড়ুন
+          👆 অটো ছাড়ুন ও জ্যাম
         </button>
         <button id="tabManage" onclick="switchTab('manage')" class="py-2 rounded-lg text-xs font-bold text-slate-300">
           ⚙️ ড্রাইভার অ্যাড করুন
@@ -47,8 +47,18 @@
       </div>
     </header>
 
-    <!-- Tab 1: Easy Driver Dispatch + Next Auto Timer -->
+    <!-- Tab 1: Active Autos Jam Control + Dispatch -->
     <section id="dispatchSection" class="p-4 space-y-5 flex-1">
+
+      <!-- Per-Driver Active Trips Jam Control -->
+      <div id="activeTripsWrapper" class="hidden">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-bold text-red-700">🚦 রাস্তায় থাকা অটো (ব্যক্তিগত জ্যাম কন্ট্রোল):</p>
+          <button onclick="loadData()" class="text-[11px] text-slate-500 font-semibold">🔄 রিফ্রেশ</button>
+        </div>
+        <div id="activeTripsList" class="space-y-2"></div>
+      </div>
+
       <div>
         <p class="text-xs font-bold text-slate-500 mb-2">১. কোন স্ট্যান্ড থেকে অটো ছাড়ছে?</p>
         <div class="grid grid-cols-2 gap-2">
@@ -126,6 +136,7 @@
     let savedPin = localStorage.getItem("auto_admin_pin") || "";
     let selectedStand = "ula";
     let driversList = [];
+    let activeTrips = [];
     let selectedDriver = null;
     let compressedBase64 = "";
 
@@ -133,7 +144,7 @@
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("mainApp").classList.remove("hidden");
       selectStand("ula");
-      loadDrivers();
+      loadData();
     }
 
     setInterval(() => {
@@ -169,7 +180,7 @@
           document.getElementById("loginScreen").classList.add("hidden");
           document.getElementById("mainApp").classList.remove("hidden");
           selectStand("ula");
-          loadDrivers();
+          loadData();
         } else {
           savedPin = "";
           err.innerText = "❌ ভুল পিন দিয়েছেন!";
@@ -210,6 +221,69 @@
         : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-500 font-bold text-sm";
     }
 
+    async function loadData() {
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const data = await res.json();
+        driversList = data.drivers || [];
+        activeTrips = data.trips || [];
+        renderActiveTrips();
+        renderDrivers();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderActiveTrips() {
+      const wrap = document.getElementById("activeTripsWrapper");
+      const list = document.getElementById("activeTripsList");
+      if (activeTrips.length === 0) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      list.innerHTML = activeTrips.map(t => {
+        const routeTxt = t.dir === "ula" ? "উলা ➔ বারাসাত" : "বারাসাত ➔ উলা";
+        const cardStyle = t.jamActive
+          ? "bg-red-600 text-white border-red-700"
+          : "bg-slate-50 text-slate-800 border-slate-200";
+        const btnStyle = t.jamActive
+          ? "bg-white text-emerald-700"
+          : "bg-red-600 text-white";
+        const btnText = t.jamActive ? "✅ জ্যাম কেটেছে" : "🚨 জ্যাম আছে";
+
+        return `
+          <div class="border-2 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-sm ${cardStyle}">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="${t.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="w-9 h-9 rounded-full object-cover border bg-white shrink-0">
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${t.driverName}</p>
+                <p class="text-[10px] ${t.jamActive ? 'text-red-100' : 'text-slate-500'} truncate">${routeTxt} ${t.jamActive ? '• জ্যামে স্টপ' : '• চলছে'}</p>
+              </div>
+            </div>
+            <button onclick="toggleTripJam('${t.tripId}', ${!t.jamActive}, this)"
+              class="shrink-0 text-[11px] font-bold px-3 py-2 rounded-lg shadow active:scale-95 ${btnStyle}">
+              ${btnText}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function toggleTripJam(tripId, active, btn) {
+      btn.disabled = true;
+      btn.innerText = "আপডেট...";
+      try {
+        const res = await apiPost({ action: "toggle_trip_jam", tripId, active });
+        if (res.status === "ok") {
+          await loadData();
+        }
+      } catch (e) {
+        alert("সমস্যা হয়েছে, আবার চেষ্টা করুন।");
+        btn.disabled = false;
+      }
+    }
+
     async function setNextAuto(minutes) {
       const msg = document.getElementById("nextStatusMsg");
       msg.innerText = "সেট হচ্ছে...";
@@ -218,13 +292,6 @@
         msg.innerText = `✅ ${minutes} মিনিট সেট হয়েছে!`;
         setTimeout(() => msg.innerText = "", 3000);
       }
-    }
-
-    async function loadDrivers() {
-      const res = await fetch(SCRIPT_URL);
-      const data = await res.json();
-      driversList = data.drivers || [];
-      renderDrivers();
     }
 
     function renderDrivers() {
@@ -291,6 +358,7 @@
       btn.disabled = false;
       closeModal();
       if (res.status === "ok") {
+        await loadData();
         alert("✅ অটো লাইভ হয়ে গেছে! পরের অটো ১০ মিনিট সেট করা হয়েছে।");
       }
     }
@@ -332,7 +400,7 @@
         document.getElementById("dPhoto").value = "";
         document.getElementById("photoPreview").classList.add("hidden");
         compressedBase64 = "";
-        loadDrivers();
+        loadData();
         alert("✅ নতুন ড্রাইভার যোগ হয়েছে!");
       }
     }
@@ -340,7 +408,7 @@
     async function deleteDriver(id) {
       if (!confirm("এই ড্রাইভারকে কি তালিকা থেকে মুছে ফেলবেন?")) return;
       await apiPost({ action: "delete_driver", driverId: id });
-      loadDrivers();
+      loadData();
     }
   </script>
 </body>
